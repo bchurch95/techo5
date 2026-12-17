@@ -39,8 +39,11 @@ const (
 	styleGlow      = "glow"
 	styleNixie     = "nixie"
 	styleStack     = "stack"
-	styleOverlap   = "overlap"
-	styleWeather   = "weather"
+	styleOverlap       = "overlap"
+	styleWeather       = "weather"
+	styleOledDots      = "oled_dots"
+	styleCircadian     = "circadian"
+	styleImpressionist = "impressionist"
 )
 
 // clockStyleChoice is one choice on Clock style: its English label (for Home Assistant and the
@@ -68,6 +71,9 @@ var clockStyles = []clockStyleChoice{
 	{"Stack", styleStack},
 	{"Overlap", styleOverlap},
 	{"Weather", styleWeather},
+	{"OLED Dots", styleOledDots},
+	{"Circadian", styleCircadian},
+	{"Impressionist", styleImpressionist},
 }
 
 // clockStyleList is every Clock style choice now: the built-in styles, then installed add-ons

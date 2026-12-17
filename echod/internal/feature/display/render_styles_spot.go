@@ -93,6 +93,12 @@ func (r *roundRenderer) styledClockFace(s roundScene, style string) {
 		r.overlapFace(s)
 	case styleWeather:
 		r.weatherStyleFace(s)
+	case styleOledDots:
+		r.oledDotsFace(s)
+	case styleCircadian:
+		r.circadianFace(s)
+	case styleImpressionist:
+		r.impressionistFace(s)
 	}
 }
 

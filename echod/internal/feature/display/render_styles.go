@@ -159,6 +159,12 @@ func (r *renderer) styledClock(s scene, style string) {
 	case styleWeather:
 		r.weatherStyle(s, box)
 		corner = false
+	case styleOledDots:
+		r.oledDotsStyle(s, box)
+	case styleCircadian:
+		r.circadianStyle(s, box)
+	case styleImpressionist:
+		corner = !r.impressionistStyle(s, box)
 	}
 	if glance {
 		r.glanceStrip(s.glance, s.callButton, s.strip)
@@ -798,7 +804,7 @@ const cornerPct = 44
 func (r *renderer) cornerBox(s scene, style string, align, bottom int) image.Rectangle {
 	pct := cornerPct
 	switch style {
-	case styleAnalog:
+	case styleAnalog, styleOledDots, styleCircadian, styleImpressionist:
 		pct = 40
 	case styleBinary:
 		pct = 36
