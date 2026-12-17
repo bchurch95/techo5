@@ -1,0 +1,13 @@
+--- a/os/linux/gl_kal.c
++++ b/os/linux/gl_kal.c
+@@ -4296,9 +4296,7 @@
+ 
+ static UINT_32 kalFileWrite(struct file *file, unsigned long long offset, unsigned char *data, unsigned int size)
+ {
+-	loff_t pos = offset;
+-
+-	return kernel_write(file, data, size, &pos);
++	return 0;
+ }
+ 
+ UINT_32 kalWriteToFile(const PUINT_8 pucPath, BOOLEAN fgDoAppend, PUINT_8 pucData, UINT_32 u4Size)
