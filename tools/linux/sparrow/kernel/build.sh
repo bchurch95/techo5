@@ -59,10 +59,13 @@ if ! grep -q "mt8167-lenovo-sparrow.dtb" "$DTSDIR/Makefile"; then
 	echo 'dtb-$(CONFIG_ARCH_MEDIATEK) += mt8167-lenovo-sparrow.dtb' >> "$DTSDIR/Makefile"
 fi
 
-# 3. Apply any patches in patches/
+cp "$HERE/src/sgm37603a_bl.c" "$KTREE/drivers/video/backlight/"
+# 3. Apply any patches in patches/ (idempotent: skip only if reverse-apply succeeds)
 for p in "$HERE/patches/"*.patch; do
 	[ -e "$p" ] || continue
-	patch -d "$KTREE" -p1 -N -s --no-backup-if-mismatch -i "$p" || true
+	if ! patch -d "$KTREE" -p1 -R -s -f --dry-run -i "$p" >/dev/null 2>&1; then
+		patch -d "$KTREE" -p1 -N -s --no-backup-if-mismatch -i "$p"
+	fi
 done
 
 # 4. Configure

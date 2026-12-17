@@ -29,6 +29,26 @@
 		reg = <0 0x40000000 0 0x40000000>; /* 1 GiB */
 	};
 
+	/* LK leaves vgp2 (2.8V) & vio18 (1.8V) panel rails on until MT6392 PMIC is ported. */
+	vgp2_lcm: regulator-vgp2-lcm {
+		compatible = "regulator-fixed";
+		regulator-name = "vgp2";
+		regulator-min-microvolt = <2800000>;
+		regulator-max-microvolt = <2800000>;
+		regulator-always-on;
+		regulator-boot-on;
+	};
+
+	/* LK leaves vgp2 (2.8V) panel rail on until MT6392 PMIC is ported. */
+	vgp2_lcm: regulator-vgp2-lcm {
+		compatible = "regulator-fixed";
+		regulator-name = "vgp2";
+		regulator-min-microvolt = <2800000>;
+		regulator-max-microvolt = <2800000>;
+		regulator-always-on;
+		regulator-boot-on;
+	};
+
 	/* LK leaves eMMC rails up; modeled as fixed rails until MT6392 PMIC is ported. */
 	vmmc_emmc: regulator-vmmc-emmc {
 		compatible = "regulator-fixed";
@@ -69,6 +89,118 @@
 			debounce-interval = <15>;
 		};
 	};
+
+	soc {
+		disp_ovl0: ovl@14007000 {
+			compatible = "mediatek,mt8167-disp-ovl";
+			reg = <0 0x14007000 0 0x1000>;
+			interrupts = <GIC_SPI 160 IRQ_TYPE_LEVEL_LOW>;
+			clocks = <&mmsys CLK_MM_DISP_OVL0>;
+			power-domains = <&spm MT8167_POWER_DOMAIN_MM>;
+			iommus = <&iommu M4U_PORT_DISP_OVL0>;
+		};
+
+		disp_rdma0: rdma@14009000 {
+			compatible = "mediatek,mt8167-disp-rdma";
+			reg = <0 0x14009000 0 0x1000>;
+			interrupts = <GIC_SPI 162 IRQ_TYPE_LEVEL_LOW>;
+			clocks = <&mmsys CLK_MM_DISP_RDMA0>;
+			power-domains = <&spm MT8167_POWER_DOMAIN_MM>;
+			iommus = <&iommu M4U_PORT_DISP_RDMA0>;
+		};
+
+		disp_color0: color@1400c000 {
+			compatible = "mediatek,mt8167-disp-color";
+			reg = <0 0x1400c000 0 0x1000>;
+			interrupts = <GIC_SPI 165 IRQ_TYPE_LEVEL_LOW>;
+			clocks = <&mmsys CLK_MM_DISP_COLOR>;
+			power-domains = <&spm MT8167_POWER_DOMAIN_MM>;
+		};
+
+		disp_aal0: aal@1400e000 {
+			compatible = "mediatek,mt8167-disp-aal";
+			reg = <0 0x1400e000 0 0x1000>;
+			interrupts = <GIC_SPI 167 IRQ_TYPE_LEVEL_LOW>;
+			clocks = <&mmsys CLK_MM_DISP_AAL>;
+			power-domains = <&spm MT8167_POWER_DOMAIN_MM>;
+		};
+
+		disp_gamma0: gamma@1400f000 {
+			compatible = "mediatek,mt8167-disp-gamma";
+			reg = <0 0x1400f000 0 0x1000>;
+			interrupts = <GIC_SPI 168 IRQ_TYPE_LEVEL_LOW>;
+			clocks = <&mmsys CLK_MM_DISP_GAMMA>;
+			power-domains = <&spm MT8167_POWER_DOMAIN_MM>;
+		};
+
+		disp_dither0: dither@14010000 {
+			compatible = "mediatek,mt8167-disp-dither";
+			reg = <0 0x14010000 0 0x1000>;
+			interrupts = <GIC_SPI 169 IRQ_TYPE_LEVEL_LOW>;
+			clocks = <&mmsys CLK_MM_DISP_DITHER>;
+			power-domains = <&spm MT8167_POWER_DOMAIN_MM>;
+		};
+
+		disp_mutex: mutex@14015000 {
+			compatible = "mediatek,mt8167-disp-mutex";
+			reg = <0 0x14015000 0 0x1000>;
+			interrupts = <GIC_SPI 153 IRQ_TYPE_LEVEL_LOW>;
+			power-domains = <&spm MT8167_POWER_DOMAIN_MM>;
+		};
+
+		mipi_tx0: mipi-tx@14018000 {
+			compatible = "mediatek,mt2701-mipi-tx";
+			reg = <0 0x14018000 0 0x1000>;
+			clocks = <&topckgen CLK_TOP_MIPI_26M>;
+			clock-output-names = "mipi_tx0_pll";
+			#clock-cells = <0>;
+			#phy-cells = <0>;
+		};
+
+		dsi0: dsi@14012000 {
+			compatible = "mediatek,mt8167-dsi";
+			reg = <0 0x14012000 0 0x1000>;
+			interrupts = <GIC_SPI 171 IRQ_TYPE_LEVEL_LOW>;
+			clocks = <&mmsys CLK_MM_DSI_ENGINE>,
+				 <&mmsys CLK_MM_DSI_DIGITAL>,
+				 <&mipi_tx0>;
+			clock-names = "engine", "digital", "hs";
+			phys = <&mipi_tx0>;
+			phy-names = "dphy";
+			power-domains = <&spm MT8167_POWER_DOMAIN_MM>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			panel@0 {
+				compatible = "lenovo,sparrow-st7701s";
+				reg = <0>;
+				VCC-supply = <&vgp2_lcm>;
+				IOVCC-supply = <&vqmmc_emmc>;
+				reset-gpios = <&pio 66 GPIO_ACTIVE_LOW>;
+				backlight = <&backlight>;
+				pinctrl-names = "default";
+				pinctrl-0 = <&panel_pins>;
+
+				port {
+					panel_in: endpoint {
+						remote-endpoint = <&dsi_out>;
+					};
+				};
+			};
+
+			ports {
+				#address-cells = <1>;
+				#size-cells = <0>;
+
+				port@0 {
+					reg = <0>;
+					dsi_out: endpoint {
+						remote-endpoint = <&panel_in>;
+					};
+				};
+			};
+		};
+	};
 };
 
 &uart0 {
@@ -97,7 +229,169 @@
 	status = "okay";
 };
 
+&i2c0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2c0_pins>;
+	clock-frequency = <400000>;
+	status = "okay";
+
+	touchscreen@38 {
+		compatible = "edt,edt-ft5x06";
+		reg = <0x38>;
+		interrupt-parent = <&pio>;
+		interrupts = <8 IRQ_TYPE_EDGE_FALLING>;
+		reset-gpios = <&pio 9 GPIO_ACTIVE_LOW>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&touch_pins>;
+		touchscreen-size-x = <480>;
+		touchscreen-size-y = <800>;
+	};
+};
+
+&i2c2 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2c2_pins>;
+	clock-frequency = <400000>;
+	status = "okay";
+
+	backlight: backlight@36 {
+		compatible = "sgm,sgm37603a";
+		reg = <0x36>;
+		enable-gpios = <&pio 22 GPIO_ACTIVE_HIGH>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&backlight_pins>;
+	};
+};
+
+&i2c0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2c0_pins>;
+	clock-frequency = <400000>;
+	status = "okay";
+
+	touchscreen@38 {
+		compatible = "edt,edt-ft5x06";
+		reg = <0x38>;
+		interrupt-parent = <&pio>;
+		interrupts = <8 IRQ_TYPE_EDGE_FALLING>;
+		reset-gpios = <&pio 9 GPIO_ACTIVE_LOW>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&touch_pins>;
+		touchscreen-size-x = <480>;
+		touchscreen-size-y = <800>;
+	};
+};
+
+&i2c2 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2c2_pins>;
+	clock-frequency = <400000>;
+	status = "okay";
+
+	backlight: backlight@36 {
+		compatible = "sgm,sgm37603a";
+		reg = <0x36>;
+		enable-gpios = <&pio 22 GPIO_ACTIVE_HIGH>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&backlight_pins>;
+	};
+};
+
 &pio {
+	i2c0_pins: i2c0-pins {
+		pins-i2c0 {
+			pinmux = <MT8167_PIN_58_SDA0__FUNC_SDA0_0>,
+				 <MT8167_PIN_59_SCL0__FUNC_SCL0_0>;
+			bias-disable;
+		};
+	};
+
+	i2c2_pins: i2c2-pins {
+		pins-i2c2 {
+			pinmux = <MT8167_PIN_60_SDA2__FUNC_SDA2_0>,
+				 <MT8167_PIN_61_SCL2__FUNC_SCL2_0>;
+			bias-disable;
+		};
+	};
+
+	touch_pins: touch-pins {
+		pins-int {
+			pinmux = <MT8167_PIN_8_EINT8__FUNC_GPIO8>;
+			bias-pull-up;
+			input-enable;
+		};
+
+		pins-rst {
+			pinmux = <MT8167_PIN_9_EINT9__FUNC_GPIO9>;
+			output-high;
+		};
+	};
+
+	backlight_pins: backlight-pins {
+		pins-en {
+			pinmux = <MT8167_PIN_22_EINT22__FUNC_GPIO22>;
+			output-high;
+		};
+	};
+
+	panel_pins: panel-pins {
+		pins-rst {
+			pinmux = <MT8167_PIN_66_LCM_RST__FUNC_GPIO66>;
+			output-high;
+		};
+
+		pins-pwr {
+			pinmux = <MT8167_PIN_50_SPI_MI__FUNC_GPIO50>;
+			output-high;
+		};
+	};
+	i2c0_pins: i2c0-pins {
+		pins-i2c0 {
+			pinmux = <MT8167_PIN_58_SDA0__FUNC_SDA0_0>,
+				 <MT8167_PIN_59_SCL0__FUNC_SCL0_0>;
+			bias-disable;
+		};
+	};
+
+	i2c2_pins: i2c2-pins {
+		pins-i2c2 {
+			pinmux = <MT8167_PIN_60_SDA2__FUNC_SDA2_0>,
+				 <MT8167_PIN_61_SCL2__FUNC_SCL2_0>;
+			bias-disable;
+		};
+	};
+
+	touch_pins: touch-pins {
+		pins-int {
+			pinmux = <MT8167_PIN_8_EINT8__FUNC_GPIO8>;
+			bias-pull-up;
+			input-enable;
+		};
+
+		pins-rst {
+			pinmux = <MT8167_PIN_9_EINT9__FUNC_GPIO9>;
+			output-high;
+		};
+	};
+
+	backlight_pins: backlight-pins {
+		pins-en {
+			pinmux = <MT8167_PIN_22_EINT22__FUNC_GPIO22>;
+			output-high;
+		};
+	};
+
+	panel_pins: panel-pins {
+		pins-rst {
+			pinmux = <MT8167_PIN_66_LCM_RST__FUNC_GPIO66>;
+			output-high;
+		};
+
+		pins-pwr {
+			pinmux = <MT8167_PIN_50_SPI_MI__FUNC_GPIO50>;
+			output-high;
+		};
+	};
 	gpio_keys_pins: gpio-keys-pins {
 		pins-keys {
 			pinmux = <MT8167_PIN_42_KPCOL0__FUNC_GPIO42>,
