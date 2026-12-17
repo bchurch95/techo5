@@ -1,0 +1,56 @@
+/* SPDX-License-Identifier: GPL-2.0 */
+#ifndef _MT8167_AFE_COMMON_H_
+#define _MT8167_AFE_COMMON_H_
+
+#include <linux/clk.h>
+#include <linux/regmap.h>
+#include <sound/soc.h>
+#include "../common/mtk-base-afe.h"
+#include "mt8167-reg.h"
+
+enum {
+	MT8167_AFE_MEMIF_DL1,
+	MT8167_AFE_MEMIF_DL2,
+	MT8167_AFE_MEMIF_AWB,
+	MT8167_AFE_MEMIF_VUL,
+	MT8167_AFE_MEMIF_TDM_IN,
+	MT8167_AFE_MEMIF_NUM,
+	MT8167_AFE_BACKEND_BASE = MT8167_AFE_MEMIF_NUM,
+	MT8167_AFE_IO_I2S = MT8167_AFE_BACKEND_BASE,
+	MT8167_AFE_IO_TDM_IN,
+	MT8167_AFE_BACKEND_END,
+	MT8167_AFE_BACKEND_NUM = (MT8167_AFE_BACKEND_END - MT8167_AFE_BACKEND_BASE),
+};
+
+enum {
+	MT8167_AFE_IRQ1,
+	MT8167_AFE_IRQ2,
+	MT8167_AFE_IRQ3,
+	MT8167_AFE_IRQ7,
+	MT8167_AFE_IRQ10,
+	MT8167_AFE_IRQ_NUM,
+};
+
+enum {
+	MT8167_CLK_TOP_AUD,
+	MT8167_CLK_ENGEN1,
+	MT8167_CLK_ENGEN2,
+	MT8167_CLK_AUD1,
+	MT8167_CLK_AUD2,
+	MT8167_CLK_I2S1_M_SEL,
+	MT8167_CLK_I2S5_M_SEL,
+	MT8167_CLK_APLL12_DIV1,
+	MT8167_CLK_APLL12_DIV5,
+	MT8167_CLK_APLL12_DIV5B,
+	MT8167_CLK_NUM,
+};
+
+struct mt8167_afe_private {
+	struct clk *clocks[MT8167_CLK_NUM];
+	int dai_on[MT8167_AFE_BACKEND_NUM];
+};
+
+int mt8167_dai_i2s_register(struct mtk_base_afe *afe);
+int mt8167_dai_tdm_in_register(struct mtk_base_afe *afe);
+
+#endif

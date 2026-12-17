@@ -6,6 +6,7 @@
 
 /dts-v1/;
 
+#include <dt-bindings/clock/mt8516-clk.h>
 #include <dt-bindings/gpio/gpio.h>
 #include <dt-bindings/input/input.h>
 #include "mt8167.dtsi"
@@ -49,6 +50,19 @@
 		regulator-boot-on;
 	};
 
+	/* MT7668 SDIO Wi-Fi/BT 3.3V fixed rail on SoC GPIO 2. */
+	sdio_fixed_3v3: regulator-sdio-3v3 {
+		compatible = "regulator-fixed";
+		regulator-name = "sdio_3v3";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+		gpio = <&pio 2 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+		startup-delay-us = <500000>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&sdio_pwr_pins>;
+	};
+
 	/* LK leaves eMMC rails up; modeled as fixed rails until MT6392 PMIC is ported. */
 	vmmc_emmc: regulator-vmmc-emmc {
 		compatible = "regulator-fixed";
@@ -90,7 +104,33 @@
 		};
 	};
 
+	sound {
+		compatible = "lenovo,sparrow-sound";
+		mediatek,platform = <&afe>;
+		audio-amp = <&tas5805m>;
+		audio-adc = <&tlv320adc3101>;
+	};
+
 	soc {
+		afe: audio-controller@11140000 {
+			compatible = "mediatek,mt8167-afe-pcm";
+			reg = <0 0x11140000 0 0x1000>;
+			interrupts = <GIC_SPI 120 IRQ_TYPE_LEVEL_LOW>;
+			clocks = <&topckgen CLK_TOP_AUDIO>,
+				 <&topckgen CLK_TOP_RG_AUD_ENGEN1>,
+				 <&topckgen CLK_TOP_RG_AUD_ENGEN2>,
+				 <&topckgen CLK_TOP_RG_AUD1>,
+				 <&topckgen CLK_TOP_RG_AUD2>,
+				 <&topckgen CLK_TOP_AUD_I2S1_M_SEL>,
+				 <&topckgen CLK_TOP_AUD_I2S5_M_SEL>,
+				 <&topckgen CLK_TOP_APLL12_DIV1>,
+				 <&topckgen CLK_TOP_APLL12_DIV5>,
+				 <&topckgen CLK_TOP_APLL12_DIV5B>;
+			clock-names = "top_pdn_audio", "engen1", "engen2",
+				      "aud1", "aud2", "i2s1_m_sel", "i2s5_m_sel",
+				      "apll12_div1", "apll12_div5", "apll12_div5b";
+		};
+
 		disp_ovl0: ovl@14007000 {
 			compatible = "mediatek,mt8167-disp-ovl";
 			reg = <0 0x14007000 0 0x1000>;
@@ -220,6 +260,22 @@
 	status = "okay";
 };
 
+&mmc2 {
+	pinctrl-names = "default", "state_uhs";
+	pinctrl-0 = <&mmc2_pins_default>;
+	pinctrl-1 = <&mmc2_pins_uhs>;
+	vmmc-supply = <&sdio_fixed_3v3>;
+	vqmmc-supply = <&vqmmc_emmc>;
+	bus-width = <4>;
+	max-frequency = <200000000>;
+	cap-sd-highspeed;
+	sd-uhs-sdr104;
+	cap-sdio-irq;
+	keep-power-in-suspend;
+	non-removable;
+	status = "okay";
+};
+
 &usb0 {
 	dr_mode = "peripheral";
 	status = "okay";
@@ -248,6 +304,22 @@
 	};
 };
 
+&i2c1 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2c1_pins>;
+	clock-frequency = <400000>;
+	status = "okay";
+
+	tlv320adc3101: audio-codec@1b {
+		compatible = "ti,tlv320adc3101";
+		reg = <0x1b>;
+		reset-gpios = <&pio 24 GPIO_ACTIVE_LOW>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&adc_pins>;
+		#sound-dai-cells = <0>;
+	};
+};
+
 &i2c2 {
 	pinctrl-names = "default";
 	pinctrl-0 = <&i2c2_pins>;
@@ -260,6 +332,14 @@
 		enable-gpios = <&pio 22 GPIO_ACTIVE_HIGH>;
 		pinctrl-names = "default";
 		pinctrl-0 = <&backlight_pins>;
+	};
+
+	tas5805m: audio-codec@2c {
+		compatible = "ti,tas5805m";
+		reg = <0x2c>;
+		pvdd-supply = <&vmmc_emmc>;
+		ti,dsp-config-name = "sparrow";
+		#sound-dai-cells = <0>;
 	};
 };
 
@@ -282,6 +362,22 @@
 	};
 };
 
+&i2c1 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2c1_pins>;
+	clock-frequency = <400000>;
+	status = "okay";
+
+	tlv320adc3101: audio-codec@1b {
+		compatible = "ti,tlv320adc3101";
+		reg = <0x1b>;
+		reset-gpios = <&pio 24 GPIO_ACTIVE_LOW>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&adc_pins>;
+		#sound-dai-cells = <0>;
+	};
+};
+
 &i2c2 {
 	pinctrl-names = "default";
 	pinctrl-0 = <&i2c2_pins>;
@@ -294,6 +390,14 @@
 		enable-gpios = <&pio 22 GPIO_ACTIVE_HIGH>;
 		pinctrl-names = "default";
 		pinctrl-0 = <&backlight_pins>;
+	};
+
+	tas5805m: audio-codec@2c {
+		compatible = "ti,tas5805m";
+		reg = <0x2c>;
+		pvdd-supply = <&vmmc_emmc>;
+		ti,dsp-config-name = "sparrow";
+		#sound-dai-cells = <0>;
 	};
 };
 
@@ -311,6 +415,21 @@
 			pinmux = <MT8167_PIN_60_SDA2__FUNC_SDA2_0>,
 				 <MT8167_PIN_61_SCL2__FUNC_SCL2_0>;
 			bias-disable;
+		};
+	};
+
+	i2c1_pins: i2c1-pins {
+		pins-i2c1 {
+			pinmux = <MT8167_PIN_52_SDA1__FUNC_SDA1_0>,
+				 <MT8167_PIN_53_SCL1__FUNC_SCL1_0>;
+			bias-disable;
+		};
+	};
+
+	adc_pins: adc-pins {
+		pins-rst {
+			pinmux = <MT8167_PIN_24_EINT24__FUNC_GPIO24>;
+			output-high;
 		};
 	};
 
@@ -358,6 +477,21 @@
 			pinmux = <MT8167_PIN_60_SDA2__FUNC_SDA2_0>,
 				 <MT8167_PIN_61_SCL2__FUNC_SCL2_0>;
 			bias-disable;
+		};
+	};
+
+	i2c1_pins: i2c1-pins {
+		pins-i2c1 {
+			pinmux = <MT8167_PIN_52_SDA1__FUNC_SDA1_0>,
+				 <MT8167_PIN_53_SCL1__FUNC_SCL1_0>;
+			bias-disable;
+		};
+	};
+
+	adc_pins: adc-pins {
+		pins-rst {
+			pinmux = <MT8167_PIN_24_EINT24__FUNC_GPIO24>;
+			output-high;
 		};
 	};
 
@@ -453,6 +587,49 @@
 			pinmux = <MT8167_PIN_114_MSDC0_RSTB__FUNC_MSDC0_RSTB>;
 			drive-strength = <MTK_DRIVE_6mA>;
 			bias-pull-up;
+		};
+	};
+
+	sdio_pwr_pins: sdio-pwr-pins {
+		pins-en {
+			pinmux = <MT8167_PIN_2_EINT2__FUNC_GPIO2>;
+			output-low;
+		};
+	};
+
+	mmc2_pins_default: mmc2-default-pins {
+		pins-cmd-dat {
+			pinmux = <MT8167_PIN_68_MSDC2_CMD__FUNC_MSDC2_CMD>,
+				 <MT8167_PIN_70_MSDC2_DAT0__FUNC_MSDC2_DAT0>,
+				 <MT8167_PIN_71_MSDC2_DAT1__FUNC_MSDC2_DAT1>,
+				 <MT8167_PIN_72_MSDC2_DAT2__FUNC_MSDC2_DAT2>,
+				 <MT8167_PIN_73_MSDC2_DAT3__FUNC_MSDC2_DAT3>;
+			input-enable;
+			bias-pull-up;
+		};
+
+		pins-clk {
+			pinmux = <MT8167_PIN_69_MSDC2_CLK__FUNC_MSDC2_CLK>;
+			bias-pull-down;
+		};
+	};
+
+	mmc2_pins_uhs: mmc2-uhs-pins {
+		pins-cmd-dat {
+			pinmux = <MT8167_PIN_68_MSDC2_CMD__FUNC_MSDC2_CMD>,
+				 <MT8167_PIN_70_MSDC2_DAT0__FUNC_MSDC2_DAT0>,
+				 <MT8167_PIN_71_MSDC2_DAT1__FUNC_MSDC2_DAT1>,
+				 <MT8167_PIN_72_MSDC2_DAT2__FUNC_MSDC2_DAT2>,
+				 <MT8167_PIN_73_MSDC2_DAT3__FUNC_MSDC2_DAT3>;
+			input-enable;
+			drive-strength = <MTK_DRIVE_6mA>;
+			bias-pull-up = <MTK_PUPD_SET_R1R0_01>;
+		};
+
+		pins-clk {
+			pinmux = <MT8167_PIN_69_MSDC2_CLK__FUNC_MSDC2_CLK>;
+			drive-strength = <MTK_DRIVE_8mA>;
+			bias-pull-down = <MTK_PUPD_SET_R1R0_10>;
 		};
 	};
 };

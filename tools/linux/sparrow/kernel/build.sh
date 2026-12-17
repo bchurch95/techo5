@@ -60,6 +60,8 @@ if ! grep -q "mt8167-lenovo-sparrow.dtb" "$DTSDIR/Makefile"; then
 fi
 
 cp "$HERE/src/sgm37603a_bl.c" "$KTREE/drivers/video/backlight/"
+mkdir -p "$KTREE/sound/soc/mediatek/mt8167"
+cp "$HERE/src/mt8167/"* "$KTREE/sound/soc/mediatek/mt8167/"
 # 3. Apply any patches in patches/ (idempotent: skip only if reverse-apply succeeds)
 for p in "$HERE/patches/"*.patch; do
 	[ -e "$p" ] || continue
